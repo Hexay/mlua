@@ -469,6 +469,26 @@ fn test_to_value_with_options() -> Result<(), Box<dyn StdError>> {
 }
 
 #[test]
+fn test_serialize_none_in_tuple_variant() -> LuaResult<()> {
+    #[derive(Debug, PartialEq, Serialize, Deserialize)]
+    enum MyEnum {
+        Items(Option<i32>, i32, Option<i32>, i32),
+    }
+
+    let lua = Lua::new();
+    let options = SerializeOptions::new().serialize_none_to_null(false);
+    let value = lua.to_value_with(&MyEnum::Items(None, 1, None, 2), options)?;
+
+    let items: mlua::Table = value.as_table().unwrap().get("Items")?;
+    assert_eq!(items.get::<Option<i32>>(1)?, None);
+    assert_eq!(items.get::<Option<i32>>(2)?, Some(1));
+    assert_eq!(items.get::<Option<i32>>(3)?, None);
+    assert_eq!(items.get::<Option<i32>>(4)?, Some(2));
+
+    Ok(())
+}
+
+#[test]
 fn test_from_value_integer_numbers() -> LuaResult<()> {
     let lua = Lua::new();
 

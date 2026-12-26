@@ -327,6 +327,7 @@ impl<'a> ser::Serializer for Serializer<'a> {
             lua: self.lua,
             variant,
             table: self.lua.create_table_with_capacity(capacity, 0)?,
+            next: 0,
             options: self.options,
         })
     }
@@ -484,6 +485,7 @@ pub struct SerializeTupleVariant<'a> {
     lua: &'a Lua,
     variant: &'static str,
     table: Table,
+    next: usize,
     options: Options,
 }
 
@@ -495,7 +497,10 @@ impl ser::SerializeTupleVariant for SerializeTupleVariant<'_> {
     where
         T: Serialize + ?Sized,
     {
-        self.table.raw_push(self.lua.to_value_with(value, self.options)?)
+        let value = self.lua.to_value_with(value, self.options)?;
+        self.table.raw_seti(self.next + 1, value)?;
+        self.next += 1;
+        Ok(())
     }
 
     fn end(self) -> Result<Value> {
